@@ -24,7 +24,7 @@
 //     into a V-shaped recovery instead of waiting up to 12 bars);
 //   - a 2.5% trailing stop from the peak close since entry is checked on every batch.
 // Only symbols scoring above +0.2% are bought; fewer qualifiers simply means more cash.
-// Rebalance trades smaller than 2% of equity are skipped: at 10 bps fee + 5 bps
+// Rebalance trades smaller than 3% of equity are skipped: at 10 bps fee + 5 bps
 // slippage per side, churn is a real cost over 72 bars.
 //
 // Guardrails: at most 4 positions of 25% keep drawdown far from the 25% cap, and the
@@ -43,7 +43,7 @@ const LOOKBACK = 12; // trend lookback in bars
 const TOP_K = 4; // leaders held, each at the 25% weight cap => fully invested
 const SCORE_FLOOR = 0.002; // minimum score to buy (+0.2%)
 const TRAILING_STOP = 0.025; // exit 2.5% below the peak close since entry
-const DRIFT_BAND = 0.02; // skip rebalance trades under 2% of equity
+const DRIFT_BAND = 0.03; // skip rebalance trades under 3% of equity
 const MAX_SLIPPAGE_BPS = 100; // refuse fills more than 1% past the decision close
 const PROBE_NOTIONAL = 150_000_000n; // $150 in micro-USDC, guardrail backstop only
 const MIN_TRADES = 8;
@@ -175,7 +175,7 @@ await runBars({
       let invested = 0n;
       for (const [symbol, held] of state.positions) invested += state.value(symbol, held.qty);
       if (invested * 2n < state.equity) {
-        const orders = rebalanceOrders(state, targetWeights(state), true);
+        const orders = rebalanceOrders(state, targetWeights(state));
         if (orders.length > 0) return orders;
       }
     }

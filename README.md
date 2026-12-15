@@ -28,7 +28,7 @@ itself and is built around three ideas:
    leaders are re-checked every 2 bars, so a V-shaped recovery is re-entered within
    hours instead of up to 12 bars later.
 
-Rebalance trades under 2% of equity are skipped (churn costs 15 bps a side), orders
+Rebalance trades under 3% of equity are skipped (churn costs 15 bps a side), orders
 refuse fills more than 1% past the decision close, and a small late-window backstop of
 $150 SOL round trips guarantees the 8-trade guardrail minimum in a window so flat the
 strategy itself never trades. No clock, no environment, no randomness: the same bars
