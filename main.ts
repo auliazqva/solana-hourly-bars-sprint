@@ -95,8 +95,13 @@ function qtyForValue(state: BarsState, symbol: string, value: bigint): bigint {
   return numerator / denominator;
 }
 
-/** Orders moving the book toward target weights: sells first, then buys, drift band applied. */
-function rebalanceOrders(state: BarsState, targets: Map<string, number>): OrderInput[] {
+/**
+ * Orders moving the book toward target weights: sells first, then buys, drift band
+ * applied. With buysOnly (the re-entry check) existing positions are never sold here —
+ * exits belong to the trailing stop and the scheduled rebalance — so re-entering after
+ * a stop-out cannot churn the rest of the book every 2 bars.
+ */
+function rebalanceOrders(state: BarsState, targets: Map<string, number>, buysOnly = false): OrderInput[] {
   const equity = state.equity;
   const band = (equity * BigInt(Math.round(DRIFT_BAND * 10_000))) / 10_000n;
   const minNotional = BigInt(state.hello.fees.min_notional_quote_units);
@@ -107,7 +112,7 @@ function rebalanceOrders(state: BarsState, targets: Map<string, number>): OrderI
     const held = state.positions.get(symbol);
     const current = held === undefined ? 0n : state.value(symbol, held.qty);
     const target = (equity * BigInt(Math.round((targets.get(symbol) ?? 0) * 10_000))) / 10_000n;
-    if (held !== undefined && current - target > band) {
+    if (!buysOnly && held !== undefined && current - target > band) {
       const excess = current - target;
       const qty = target === 0n ? held.qty : qtyForValue(state, symbol, excess);
       if (qty > 0n && qty <= held.qty) {
@@ -170,7 +175,7 @@ await runBars({
       let invested = 0n;
       for (const [symbol, held] of state.positions) invested += state.value(symbol, held.qty);
       if (invested * 2n < state.equity) {
-        const orders = rebalanceOrders(state, targetWeights(state));
+        const orders = rebalanceOrders(state, targetWeights(state), true);
         if (orders.length > 0) return orders;
       }
     }
